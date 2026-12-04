@@ -33,6 +33,7 @@ export {
     resolveSkinPartOverride
 } from './SplaPackage';
 export { getPartTransform, findFramePartForPart } from './SplaPartTransform';
+export { buildMeshIndices, createMeshVertexArray, writeMeshVertices } from './SplaMesh';
 export { enableSkew, isSkewEnabled } from './Skew';
 export type { SkewableGameObject } from './Skew';
 export type * from './types';

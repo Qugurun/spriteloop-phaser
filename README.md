@@ -230,6 +230,24 @@ const info = this.hero.getInfo();
 console.log(info.pendingEventCount, info.droppedEventCount);
 ```
 
+## Meshes
+
+Parts that were authored with a mesh in SpriteLoop (v0.15+) are rendered as a deformed
+mesh. Per-frame vertex positions and the triangle draw order come from the `.spla`
+manifest; no extra setup is needed.
+
+Requirements and behaviour:
+
+- Needs Phaser `>= 4.2.0` (uses `Phaser.GameObjects.Mesh2D`) and the WebGL renderer.
+- With the Canvas renderer, or on Phaser < 4.2, a meshed part falls back to its plain
+  (undeformed) image.
+- A meshed part also falls back to its plain image while a variant or sprite-state mix is
+  active, because the mesh texture coordinates belong to the part's own image.
+- Each meshed part is drawn as individual triangles in the manifest's `triangleOrder`
+  (first entry drawn first), so it does not batch with regular sprites.
+
+The mesh object for a part is available as `object.partMeshes.get(partId)`.
+
 ## Part transforms
 
 Read the current rendered transform for any part by key, name, or internal ID:
@@ -379,6 +397,11 @@ assets/
 }
 ```
 
+Parts may carry a `mesh` (`vertices` with `x, y, u, v` in part-image pixels, and a flat
+triangle `indices` list). Their animation frames then carry deformed `vertices`
+(`{ x, y }` per mesh vertex, in part-image pixels) and a `triangleOrder` (triangle draw
+order). The part's `x`, `y`, `rotation`, `scale` and `skew` still apply on top.
+
 Coordinates in the manifest are canvas-space values. The plugin converts them to
 local container space centered on the package canvas before applying part
 transforms.
@@ -453,6 +476,7 @@ Compared with SpriteLoop for Defold, this Phaser plugin currently does not
 implement:
 
 - texture atlas packing across parts (each PNG becomes its own texture)
+- mesh rendering on the Canvas renderer (meshes need WebGL and Phaser >= 4.2)
 
 These areas may be added in future releases.
 

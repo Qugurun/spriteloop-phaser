@@ -113,8 +113,7 @@ export function applyImageTransform(
         image.skew.y = framePart.skewY * DEG_TO_RAD;
     }
 
-    const [ tr, tg, tb ] = framePart.tint;
-    const tintColor = rgbToHex(tr * runtimeTint.r, tg * runtimeTint.g, tb * runtimeTint.b);
+    const tintColor = computeTintColor(framePart, runtimeTint);
 
     image.setAlpha(framePart.opacity);
 
@@ -126,6 +125,13 @@ export function applyImageTransform(
     {
         image.setTint(tintColor);
     }
+}
+
+export function computeTintColor(framePart: SplaFramePart, runtimeTint: { r: number; g: number; b: number }): number
+{
+    const [ tr, tg, tb ] = framePart.tint;
+
+    return rgbToHex(tr * runtimeTint.r, tg * runtimeTint.g, tb * runtimeTint.b);
 }
 
 function rgbToHex(r: number, g: number, b: number): number
