@@ -2,12 +2,19 @@ import Phaser, { GameObjects, type Scene } from 'phaser';
 import { ensureSplaCache } from './SplaCache';
 import { enableSkew } from './Skew';
 import {
+    buildMeshIndices,
+    createMeshVertexArray,
+    writeMeshVertices
+} from './SplaMesh';
+import {
     applyImageTransform,
+    computeTintColor,
     findFramePartForPart,
     getPartTransform as computePartTransform
 } from './SplaPartTransform';
 import { SplaPlayer } from './SplaPlayer';
 import {
+    canvasToLocal,
     createSplaCacheKey,
     findPartIndex,
     findSkinIndex,
@@ -16,9 +23,12 @@ import {
 } from './SplaPackage';
 import type {
     CachedSplaPackage,
+    SplaFramePart,
+    SplaMeshObject,
     SplaObjectInfo,
     SplaObjectOptions,
     SplaPartTransform,
+    SplaPart,
     SplaPartTransformOptions,
     SplaPlayOptions,
     SplaPlaybackEvent,
@@ -37,7 +47,12 @@ export class SplaObject extends GameObjects.Container
     tint: SplaRgb = { r: 1, g: 1, b: 1 };
     readonly partImages = new Map<string, Phaser.GameObjects.Image>();
     readonly partMixImages = new Map<string, Phaser.GameObjects.Image>();
+    /** Mesh2D objects for parts that have a mesh (WebGL + Phaser >= 4.2 only). */
+    readonly partMeshes = new Map<string, SplaMeshObject>();
     playbackRate = 1;
+
+    private readonly meshVertexData = new Map<string, number[]>();
+    private readonly meshIndexOrder = new Map<string, number[] | undefined>();
 
     constructor(scene: Scene, x: number, y: number, splaKey: string, options: SplaObjectOptions = {})
     {
@@ -91,7 +106,57 @@ export class SplaObject extends GameObjects.Container
             mix.setVisible(false);
             this.add(mix);
             this.partMixImages.set(part.id, mix);
+
+            if (part.mesh)
+            {
+                const mesh = this.createPartMesh(part);
+
+                if (mesh)
+                {
+                    this.add(mesh);
+                    this.partMeshes.set(part.id, mesh);
+                }
+            }
         }
+    }
+
+    /**
+     * Meshes need Phaser's Mesh2D (added in Phaser 4.2.0), which is WebGL-only.
+     * Without it, mesh parts fall back to their plain (undeformed) image.
+     */
+    private createPartMesh(part: SplaPart): SplaMeshObject | null
+    {
+        const factory = (this.scene.add as unknown as {
+            mesh2d?: (
+                x: number,
+                y: number,
+                texture: string,
+                vertices: number[],
+                indices: number[]
+            ) => SplaMeshObject;
+        }).mesh2d;
+
+        if (typeof factory !== 'function' || this.scene.sys.game.renderer?.type !== Phaser.WEBGL)
+        {
+            return null;
+        }
+
+        const vertices = createMeshVertexArray(part.mesh!);
+        const indices = buildMeshIndices(part.mesh!);
+        const mesh = factory.call(this.scene.add, 0, 0, '__WHITE', vertices, indices);
+
+        mesh.setName(`${part.id}__mesh`);
+        mesh.setOrigin(0, 0);
+        mesh.setVisible(false);
+        // Draw triangles one by one in index order: the triangle order is the draw order.
+        mesh.renderAsTriangles = true;
+        // Manifest UVs are top-down (v = y / height); Mesh2D expects GL's bottom-up convention.
+        mesh.flipV = true;
+
+        this.meshVertexData.set(part.id, vertices);
+        this.meshIndexOrder.set(part.id, undefined);
+
+        return mesh;
     }
 
     play(animationIdOrName: string, options: SplaPlayOptions = {}): boolean
@@ -268,10 +333,13 @@ export class SplaObject extends GameObjects.Container
                 this.variantOverrides
             );
 
+            const mesh = this.partMeshes.get(framePart.partId);
+
             if (!image || !mixImage || !part)
             {
                 image?.setVisible(false);
                 mixImage?.setVisible(false);
+                mesh?.setVisible(false);
                 continue;
             }
 
@@ -279,8 +347,26 @@ export class SplaObject extends GameObjects.Container
             {
                 image.setVisible(false);
                 mixImage.setVisible(false);
+                mesh?.setVisible(false);
                 continue;
             }
+
+            // A meshed part is drawn as a deformed mesh with its own texture. Variants and
+            // sprite-state mixing swap the image, which the mesh UVs don't describe, so those
+            // fall back to the regular image path below.
+            if (
+                mesh
+                && render.next === null
+                && render.current.asset === part.asset
+                && this.applyMesh(mesh, framePart, part, render.current.asset)
+            )
+            {
+                image.setVisible(false);
+                mixImage.setVisible(false);
+                continue;
+            }
+
+            mesh?.setVisible(false);
 
             const hasMix = render.next !== null && render.mix > 0 && render.mix < 1;
 
@@ -308,6 +394,12 @@ export class SplaObject extends GameObjects.Container
         {
             const mixImage = this.partMixImages.get(framePart.partId);
             const image = this.partImages.get(framePart.partId);
+            const mesh = this.partMeshes.get(framePart.partId);
+
+            if (mesh?.visible)
+            {
+                this.bringToTop(mesh);
+            }
 
             if (mixImage?.visible)
             {
@@ -319,6 +411,67 @@ export class SplaObject extends GameObjects.Container
                 this.bringToTop(image);
             }
         }
+    }
+
+    private applyMesh(
+        mesh: SplaMeshObject,
+        framePart: SplaFramePart,
+        part: SplaPart,
+        asset: string | undefined
+    ): boolean
+    {
+        const vertices = this.meshVertexData.get(part.id);
+
+        if (!asset || !vertices || !part.mesh)
+        {
+            return false;
+        }
+
+        const textureKey = createSplaCacheKey(this.splaKey, asset);
+
+        if (!this.scene.textures.exists(textureKey))
+        {
+            return false;
+        }
+
+        if (mesh.texture?.key !== textureKey)
+        {
+            mesh.setTexture(textureKey);
+        }
+
+        // The triangle order is shared by reference between frames, so this only rebuilds
+        // the index list when the order actually changes.
+        if (this.meshIndexOrder.get(part.id) !== framePart.triangleOrder)
+        {
+            mesh.indices = buildMeshIndices(part.mesh, framePart.triangleOrder);
+            this.meshIndexOrder.set(part.id, framePart.triangleOrder);
+        }
+
+        const position = canvasToLocal(
+            framePart.x,
+            framePart.y,
+            this.package.canvasWidth,
+            this.package.canvasHeight
+        );
+
+        writeMeshVertices(vertices, part, framePart, position.x, position.y);
+        mesh.vertices = vertices;
+
+        mesh.setVisible(true);
+        mesh.setAlpha(framePart.opacity);
+
+        const tintColor = computeTintColor(framePart, this.tint);
+
+        if (tintColor === 0xffffff)
+        {
+            mesh.clearTint();
+        }
+        else
+        {
+            mesh.setTint(tintColor);
+        }
+
+        return true;
     }
 
     getInfo(): SplaObjectInfo
