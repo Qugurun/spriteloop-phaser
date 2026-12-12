@@ -1,12 +1,11 @@
 import { unzipSync } from 'fflate';
 import type {
     ParsedSplaPackage,
-    ResolvedPartImage,
-    SplaAnimation,
     SplaFramePart,
     SplaFramePartRender,
     SplaPackageData,
     SplaPart,
+    SplaPartMesh,
     SplaResolvedPartRender,
     SplaSkin,
     SplaSkinPartOverride,
@@ -144,6 +143,90 @@ function normalizeTransform(framePart: Record<string, unknown>)
     };
 }
 
+function normalizeMesh(raw: unknown): SplaPartMesh | undefined
+{
+    if (typeof raw !== 'object' || raw === null)
+    {
+        return undefined;
+    }
+
+    const source = raw as Record<string, unknown>;
+    const rawVertices = Array.isArray(source.vertices) ? source.vertices as Record<string, unknown>[] : [];
+    const rawIndices = Array.isArray(source.indices) ? source.indices : [];
+
+    const vertices = rawVertices.map((vertex) => ({
+        x: numberOr(vertex?.x, 0),
+        y: numberOr(vertex?.y, 0),
+        u: numberOr(vertex?.u, 0),
+        v: numberOr(vertex?.v, 0)
+    }));
+    const indices = rawIndices.map((index) => Number(index));
+
+    const valid = vertices.length >= 3
+        && indices.length >= 3
+        && indices.length % 3 === 0
+        && indices.every((index) => Number.isInteger(index) && index >= 0 && index < vertices.length);
+
+    return valid ? { vertices, indices } : undefined;
+}
+
+function normalizeFrameMesh(
+    framePart: Record<string, unknown>,
+    mesh: SplaPartMesh | undefined,
+    orderCache: Map<string, number[]>
+): { vertices?: Float32Array; triangleOrder?: number[] }
+{
+    if (!mesh)
+    {
+        return {};
+    }
+
+    const result: { vertices?: Float32Array; triangleOrder?: number[] } = {};
+    const rawVertices = framePart.vertices;
+
+    if (Array.isArray(rawVertices) && rawVertices.length === mesh.vertices.length)
+    {
+        const flat = new Float32Array(rawVertices.length * 2);
+
+        for (let i = 0; i < rawVertices.length; i++)
+        {
+            const vertex = rawVertices[i] as Record<string, unknown>;
+            flat[i * 2] = numberOr(vertex?.x, mesh.vertices[i].x);
+            flat[i * 2 + 1] = numberOr(vertex?.y, mesh.vertices[i].y);
+        }
+
+        result.vertices = flat;
+    }
+
+    const triangleCount = (mesh.indices.length / 3) | 0;
+    const rawOrder = framePart.triangleOrder;
+
+    if (Array.isArray(rawOrder) && rawOrder.length === triangleCount)
+    {
+        const order = rawOrder.map((value) => Number(value));
+        const seen = new Set(order);
+        const isPermutation = seen.size === triangleCount
+            && order.every((value) => Number.isInteger(value) && value >= 0 && value < triangleCount);
+
+        if (isPermutation)
+        {
+            // Frames usually share one order; reuse the array so renderers can cache by reference.
+            const key = order.join(',');
+            let shared = orderCache.get(key);
+
+            if (!shared)
+            {
+                shared = order;
+                orderCache.set(key, shared);
+            }
+
+            result.triangleOrder = shared;
+        }
+    }
+
+    return result;
+}
+
 function normalizeManifest(manifest: Record<string, unknown>): SplaPackageData
 {
     if (manifest.format !== 'spla' || manifest.version !== 1)
@@ -173,8 +256,12 @@ function normalizeManifest(manifest: Record<string, unknown>): SplaPackageData
             y: numberOr((part.pivot as Record<string, unknown> | undefined)?.y, numberOr(part.height, 0) * 0.5)
         },
         drawOrder: numberOr(part.drawOrder, 0),
-        visible: part.visible !== false
+        visible: part.visible !== false,
+        mesh: normalizeMesh(part.mesh)
     }));
+
+    const meshByPartId = new Map(parts.map((part) => [ part.id, part.mesh ]));
+    const triangleOrderCache = new Map<string, number[]>();
 
     const variants = ((manifest.variants as Record<string, unknown>[]) || []).map((variant) => ({
         id: String(variant.id),
@@ -219,7 +306,8 @@ function normalizeManifest(manifest: Record<string, unknown>): SplaPackageData
                     || framePart.nextState !== undefined
                     || framePart.nextStateIndex !== undefined,
                 stateMix: clamp01(numberOr(framePart.stateMix, 0)),
-                ...normalizeTransform(framePart)
+                ...normalizeTransform(framePart),
+                ...normalizeFrameMesh(framePart, meshByPartId.get(String(framePart.part)), triangleOrderCache)
             })),
             events: ((frame.events as Record<string, unknown>[]) || []).map((event) => ({
                 name: String(event.name || event.eventName || ''),
@@ -383,6 +471,16 @@ function resolvePartRenderInternal(
     variantOverrides: Map<string, number>
 ): SplaResolvedPartRender | null
 {
+    const skin = skinIndex >= 0 ? packageData.skins[skinIndex] : null;
+    const override = resolveSkinPartOverride(skin, part.id);
+
+    // A skin can show or hide a part; otherwise the part's authored visibility applies
+    // (e.g. hidden reference images exported with `visible: false`).
+    if (!(override?.visible ?? part.visible))
+    {
+        return null;
+    }
+
     const manualVariantIndex = variantOverrides.get(part.id);
 
     if (manualVariantIndex !== undefined)
@@ -394,14 +492,6 @@ function resolvePartRenderInternal(
 
         const variant = packageData.variants[manualVariantIndex];
         return resolvePartImage(part, variant);
-    }
-
-    const skin = skinIndex >= 0 ? packageData.skins[skinIndex] : null;
-    const override = resolveSkinPartOverride(skin, part.id);
-
-    if (override?.visible === false)
-    {
-        return null;
     }
 
     if (stateIndex >= 0)

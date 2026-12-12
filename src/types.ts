@@ -9,6 +9,21 @@ export interface SplaPivot {
     y: number;
 }
 
+export interface SplaMeshVertex {
+    /** Rest position in part-image pixels (can lie slightly outside the image). */
+    x: number;
+    y: number;
+    /** Texture coordinates, normalised to the part image. */
+    u: number;
+    v: number;
+}
+
+export interface SplaPartMesh {
+    vertices: SplaMeshVertex[];
+    /** Flat triangle list: a, b, c, a, b, c, ... (indices into `vertices`). */
+    indices: number[];
+}
+
 export interface SplaPart {
     id: string;
     key: string;
@@ -20,6 +35,7 @@ export interface SplaPart {
     pivot: SplaPivot;
     drawOrder: number;
     visible: boolean;
+    mesh?: SplaPartMesh;
 }
 
 export interface SplaVariant {
@@ -71,6 +87,17 @@ export interface SplaFramePart {
     nextStateIndex: number;
     hasNextState: boolean;
     stateMix: number;
+    /**
+     * Deformed mesh vertex positions for this frame, flat `[x0, y0, x1, y1, ...]`,
+     * in part-image pixels (same space as `SplaPartMesh.vertices`).
+     * Only present on frames of parts that have a mesh.
+     */
+    vertices?: Float32Array;
+    /**
+     * Triangle draw order for this frame (first entry is drawn first).
+     * Each entry is a triangle index into `SplaPartMesh.indices / 3`.
+     */
+    triangleOrder?: number[];
 }
 
 export interface SplaEvent {
@@ -203,6 +230,27 @@ export interface SplaObjectInfo {
         id: string;
         name: string;
     }>;
+}
+
+/**
+ * Minimal shape of Phaser's `Mesh2D` Game Object (Phaser >= 4.2.0). Declared locally so
+ * this package's typings do not require Phaser 4.2 typings on the consumer side.
+ */
+export interface SplaMeshObject extends Phaser.GameObjects.GameObject {
+    x: number;
+    y: number;
+    vertices: number[];
+    indices: number[];
+    renderAsTriangles: boolean;
+    flipV: boolean;
+    texture: { key: string };
+    setTexture(key: string): this;
+    setOrigin(x?: number, y?: number): this;
+    visible: boolean;
+    setVisible(value: boolean): this;
+    setAlpha(value?: number): this;
+    setTint(color: number): this;
+    clearTint(): this;
 }
 
 declare module 'phaser' {
