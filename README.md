@@ -1,6 +1,8 @@
 # SpriteLoop for Phaser
 
-[![npm version](https://img.shields.io/badge/npm-v0.1.3-4f7cff?style=for-the-badge)](#install)
+**Languages:** English · [Русский](README.ru.md) · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [中文](README.zh.md) · [日本語](README.ja.md)
+
+[![npm version](https://img.shields.io/badge/npm-v0.2.0-4f7cff?style=for-the-badge)](#install)
 
 > For SpriteLoop desktop app bugs and feature requests, use the
 > [SpriteLoop app issue tracker](https://github.com/Balkan-Ram-Games/spriteloop-app/issues).
@@ -234,7 +236,8 @@ console.log(info.pendingEventCount, info.droppedEventCount);
 
 Parts that were authored with a mesh in SpriteLoop (v0.15+) are rendered as a deformed
 mesh. Per-frame vertex positions and the triangle draw order come from the `.spla`
-manifest; no extra setup is needed.
+manifest; no extra setup is needed — `SplaObject` creates and updates `Mesh2D` instances
+automatically when the package includes mesh data.
 
 Requirements and behaviour:
 
@@ -246,7 +249,37 @@ Requirements and behaviour:
 - Each meshed part is drawn as individual triangles in the manifest's `triangleOrder`
   (first entry drawn first), so it does not batch with regular sprites.
 
-The mesh object for a part is available as `object.partMeshes.get(partId)`.
+Access the live `Mesh2D` for a part through `partMeshes` (keyed by the part's internal
+ID from the package):
+
+```javascript
+const mesh = this.hero.partMeshes.get(partId);
+
+if (mesh) {
+  console.log(mesh.visible, mesh.texture?.key);
+}
+```
+
+Low-level helpers are also exported for custom tooling or previews that build a
+`Mesh2D` outside `SplaObject`:
+
+```javascript
+import {
+  buildMeshIndices,
+  createMeshVertexArray,
+  writeMeshVertices,
+} from "spriteloop-phaser";
+
+const vertices = createMeshVertexArray(part.mesh);
+const indices = buildMeshIndices(part.mesh, framePart.triangleOrder);
+
+writeMeshVertices(vertices, part, framePart, localX, localY);
+```
+
+- `createMeshVertexArray(mesh)` — flat `x, y, u, v` array with UVs filled and positions zeroed
+- `buildMeshIndices(mesh, triangleOrder?)` — flat `a, b, c, page` index array for `Mesh2D`
+- `writeMeshVertices(target, part, framePart, x, y, extraRotationDegrees?)` — writes deformed
+  positions into a vertex array in container-local space (uses `framePart.vertices` when present)
 
 ## Part transforms
 
@@ -445,6 +478,7 @@ src/
   SplaObject.ts     Renderable game object
   SplaPlayer.ts     Playback and event queue
   SplaPackage.ts    Manifest parser
+  SplaMesh.ts       Mesh2D vertex/index helpers
   SplaCache.ts      Custom cache helper
   types.ts          Shared TypeScript types
 vite.config.ts      Library build config
@@ -457,11 +491,15 @@ tsconfig.json
 | ------------------------------- | -------------------------------------------------- |
 | `SplaPlugin`                    | Global Phaser plugin; registers `this.load.spla()` |
 | `SplaObject`                    | `Container` that renders a loaded package          |
+| `SplaObject.partMeshes`         | `Map` of part ID → `Mesh2D` for meshed parts       |
+| `SplaObject.getPartTransform()` | Read current part transform                        |
 | `SplaPlayer`                    | Standalone playback controller                     |
 | `parseSplaBytes()`              | Parse raw `.spla` bytes                            |
 | `ensureSplaCache()`             | Ensure `game.cache.custom.spla` exists             |
 | `SplaEvents` / `SPLA_EVENT`     | Catch-all event name `'spriteloop'`                |
-| `SplaObject.getPartTransform()` | Read current part transform                        |
+| `createMeshVertexArray()`       | Build a `Mesh2D` vertex array from part mesh data  |
+| `buildMeshIndices()`            | Build a `Mesh2D` index array (optional draw order) |
+| `writeMeshVertices()`           | Write deformed vertex positions into a vertex array |
 
 Loader API after plugin registration:
 

@@ -1,6 +1,8 @@
 # SpriteLoop для Phaser
 
-[![npm version](https://img.shields.io/badge/npm-v0.1.3-4f7cff?style=for-the-badge)](#установка)
+**Языки:** [English](README.md) · Русский · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [中文](README.zh.md) · [日本語](README.ja.md)
+
+[![npm version](https://img.shields.io/badge/npm-v0.2.0-4f7cff?style=for-the-badge)](#установка)
 
 > Ошибки и пожелания по десктопному приложению SpriteLoop отправляйте в
 > [трекер SpriteLoop app](https://github.com/Balkan-Ram-Games/spriteloop-app/issues).
@@ -230,6 +232,59 @@ const info = this.hero.getInfo();
 console.log(info.pendingEventCount, info.droppedEventCount);
 ```
 
+## Меши
+
+Части с мешем, созданные в SpriteLoop (v0.15+), отрисовываются как деформированная
+сетка. Покадровые позиции вершин и порядок треугольников берутся из manifest `.spla`;
+дополнительная настройка не нужна — `SplaObject` сам создаёт и обновляет `Mesh2D`,
+если в пакете есть mesh-данные.
+
+Требования и поведение:
+
+- Нужны Phaser `>= 4.2.0` (используется `Phaser.GameObjects.Mesh2D`) и рендерер WebGL.
+- На Canvas или Phaser < 4.2 мешированная часть откатывается к обычному
+  (недеформированному) изображению.
+- То же происходит при активном variant или смешивании sprite-state: UV меша
+  относятся к собственному изображению части.
+- Каждая мешированная часть рисуется отдельными треугольниками в порядке
+  `triangleOrder` из manifest (первый элемент — первый на отрисовку), поэтому не
+  батчится с обычными спрайтами.
+
+Живой `Mesh2D` части доступен через `partMeshes` (ключ — внутренний ID части из
+пакета):
+
+```javascript
+const mesh = this.hero.partMeshes.get(partId);
+
+if (mesh) {
+  console.log(mesh.visible, mesh.texture?.key);
+}
+```
+
+Для кастомных тулов и превью вне `SplaObject` экспортируются низкоуровневые
+хелперы:
+
+```javascript
+import {
+  buildMeshIndices,
+  createMeshVertexArray,
+  writeMeshVertices,
+} from "spriteloop-phaser";
+
+const vertices = createMeshVertexArray(part.mesh);
+const indices = buildMeshIndices(part.mesh, framePart.triangleOrder);
+
+writeMeshVertices(vertices, part, framePart, localX, localY);
+```
+
+- `createMeshVertexArray(mesh)` — плоский массив `x, y, u, v` с заполненными UV и
+  нулевыми позициями
+- `buildMeshIndices(mesh, triangleOrder?)` — плоский индексный массив `a, b, c, page`
+  для `Mesh2D`
+- `writeMeshVertices(target, part, framePart, x, y, extraRotationDegrees?)` — записывает
+  деформированные позиции в vertex array в локальном пространстве контейнера (берёт
+  `framePart.vertices`, если они есть)
+
 ## Трансформы частей
 
 Получите текущий трансформ отрисовываемой части по key, name или internal ID:
@@ -374,6 +429,12 @@ assets/
 }
 ```
 
+У частей может быть `mesh` (`vertices` с `x, y, u, v` в пикселях изображения части
+и плоский список треугольников `indices`). Кадры анимации таких частей содержат
+деформированные `vertices` (`{ x, y }` на каждую вершину меша, в пикселях
+изображения части) и `triangleOrder` (порядок отрисовки треугольников). Поверх
+по-прежнему применяются `x`, `y`, `rotation`, `scale` и `skew` части.
+
 Координаты в manifest заданы в canvas-space. Плагин переводит их в локальные
 координаты контейнера с центром на canvas пакета, затем применяет трансформы
 частей.
@@ -417,6 +478,7 @@ src/
   SplaObject.ts     Игровой объект для отрисовки
   SplaPlayer.ts     Воспроизведение и очередь событий
   SplaPackage.ts    Парсер manifest
+  SplaMesh.ts       Хелперы вершин/индексов Mesh2D
   SplaCache.ts      Хелпер custom cache
   types.ts          Общие TypeScript-типы
 vite.config.ts      Конфиг library-сборки
@@ -429,11 +491,15 @@ tsconfig.json
 | ------------------------------- | --------------------------------------------------------- |
 | `SplaPlugin`                    | Глобальный плагин Phaser; регистрирует `this.load.spla()` |
 | `SplaObject`                    | `Container`, который рисует загруженный пакет             |
+| `SplaObject.partMeshes`         | `Map` ID части → `Mesh2D` для частей с мешем              |
+| `SplaObject.getPartTransform()` | Текущий трансформ части                                   |
 | `SplaPlayer`                    | Отдельный контроллер воспроизведения                      |
 | `parseSplaBytes()`              | Разбор сырых байт `.spla`                                 |
 | `ensureSplaCache()`             | Гарантирует наличие `game.cache.custom.spla`              |
 | `SplaEvents` / `SPLA_EVENT`     | Общее имя события `'spriteloop'`                          |
-| `SplaObject.getPartTransform()` | Текущий трансформ части                                   |
+| `createMeshVertexArray()`       | Собрать vertex array `Mesh2D` из mesh-данных части        |
+| `buildMeshIndices()`            | Собрать index array `Mesh2D` (с опциональным порядком)    |
+| `writeMeshVertices()`           | Записать деформированные позиции в vertex array           |
 
 API загрузчика после регистрации плагина:
 
@@ -447,6 +513,7 @@ this.load.spla({ key: "hero", url: "hero.spla" });
 По сравнению со SpriteLoop for Defold этот Phaser-плагин пока не реализует:
 
 - упаковку текстур частей в общий atlas (каждый PNG — отдельная текстура)
+- отрисовку мешей на Canvas (мешам нужны WebGL и Phaser >= 4.2)
 
 Эти возможности могут появиться в следующих версиях.
 

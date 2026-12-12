@@ -5,6 +5,13 @@ import { GameObjects } from 'phaser';
 import { Plugins } from 'phaser';
 import { Scene } from 'phaser';
 
+/**
+ * Builds the `a, b, c, page` index array for Phaser's `Mesh2D`, with triangles
+ * arranged in the given draw order (first entry is drawn first, i.e. furthest back).
+ * Without an order, triangles keep their authored order.
+ */
+export declare function buildMeshIndices(mesh: SplaPartMesh, triangleOrder?: number[]): number[];
+
 export declare interface CachedSplaPackage extends SplaPackageData {
     path: string;
     byteCount: number;
@@ -15,6 +22,12 @@ export declare function canvasToLocal(x: number, y: number, canvasWidth: number,
     x: number;
     y: number;
 };
+
+/**
+ * Creates the flat `x, y, u, v` vertex array used by Phaser's `Mesh2D`.
+ * Positions are zeroed; call `writeMeshVertices` to fill them in.
+ */
+export declare function createMeshVertexArray(mesh: SplaPartMesh): number[];
 
 export declare function createSplaCacheKey(splaKey: string, assetPath: string): string;
 
@@ -122,12 +135,55 @@ export declare interface SplaFramePart {
     nextStateIndex: number;
     hasNextState: boolean;
     stateMix: number;
+    /**
+     * Deformed mesh vertex positions for this frame, flat `[x0, y0, x1, y1, ...]`,
+     * in part-image pixels (same space as `SplaPartMesh.vertices`).
+     * Only present on frames of parts that have a mesh.
+     */
+    vertices?: Float32Array;
+    /**
+     * Triangle draw order for this frame (first entry is drawn first).
+     * Each entry is a triangle index into `SplaPartMesh.indices / 3`.
+     */
+    triangleOrder?: number[];
 }
 
 export declare interface SplaFramePartRender {
     current: SplaResolvedPartRender | null;
     next: SplaResolvedPartRender | null;
     mix: number;
+}
+
+/**
+ * Minimal shape of Phaser's `Mesh2D` Game Object (Phaser >= 4.2.0). Declared locally so
+ * this package's typings do not require Phaser 4.2 typings on the consumer side.
+ */
+export declare interface SplaMeshObject extends Phaser.GameObjects.GameObject {
+    x: number;
+    y: number;
+    vertices: number[];
+    indices: number[];
+    renderAsTriangles: boolean;
+    flipV: boolean;
+    texture: {
+        key: string;
+    };
+    setTexture(key: string): this;
+    setOrigin(x?: number, y?: number): this;
+    visible: boolean;
+    setVisible(value: boolean): this;
+    setAlpha(value?: number): this;
+    setTint(color: number): this;
+    clearTint(): this;
+}
+
+export declare interface SplaMeshVertex {
+    /** Rest position in part-image pixels (can lie slightly outside the image). */
+    x: number;
+    y: number;
+    /** Texture coordinates, normalised to the part image. */
+    u: number;
+    v: number;
 }
 
 export declare class SplaObject extends GameObjects.Container {
@@ -139,9 +195,18 @@ export declare class SplaObject extends GameObjects.Container {
     tint: SplaRgb;
     readonly partImages: Map<string, GameObjects.Image>;
     readonly partMixImages: Map<string, GameObjects.Image>;
+    /** Mesh2D objects for parts that have a mesh (WebGL + Phaser >= 4.2 only). */
+    readonly partMeshes: Map<string, SplaMeshObject>;
     playbackRate: number;
+    private readonly meshVertexData;
+    private readonly meshIndexOrder;
     constructor(scene: Scene, x: number, y: number, splaKey: string, options?: SplaObjectOptions);
     private createPartImages;
+    /**
+     * Meshes need Phaser's Mesh2D (added in Phaser 4.2.0), which is WebGL-only.
+     * Without it, mesh parts fall back to their plain (undeformed) image.
+     */
+    private createPartMesh;
     play(animationIdOrName: string, options?: SplaPlayOptions): boolean;
     stop(): void;
     setSkin(skinIdOrName: string): boolean;
@@ -155,6 +220,7 @@ export declare class SplaObject extends GameObjects.Container {
     preUpdate(_time: number, delta: number): void;
     private applyResolvedTexture;
     private applyFrame;
+    private applyMesh;
     getInfo(): SplaObjectInfo;
 }
 
@@ -214,6 +280,13 @@ export declare interface SplaPart {
     pivot: SplaPivot;
     drawOrder: number;
     visible: boolean;
+    mesh?: SplaPartMesh;
+}
+
+export declare interface SplaPartMesh {
+    vertices: SplaMeshVertex[];
+    /** Flat triangle list: a, b, c, a, b, c, ... (indices into `vertices`). */
+    indices: number[];
 }
 
 export declare interface SplaPartTransform {
@@ -343,6 +416,16 @@ export declare interface SplaVariant {
     rotationDegrees: number;
     zOffset: number;
 }
+
+/**
+ * Writes the positions of a part's mesh into `target` (a Mesh2D vertex array).
+ *
+ * Frame vertices are in part-image pixels. They are transformed exactly like an Image of
+ * the same part would be: offset by the pivot, scaled, rotated, translated to the part
+ * position, then skewed in parent space around that position (matching `enableSkew`).
+ * The result is in container-local space, so the Mesh2D itself stays at identity.
+ */
+export declare function writeMeshVertices(target: number[], part: SplaPart, framePart: SplaFramePart, positionX: number, positionY: number, extraRotationDegrees?: number): void;
 
 export { }
 

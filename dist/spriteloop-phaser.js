@@ -1,296 +1,332 @@
-import T, { GameObjects as Y, Plugins as U } from "phaser";
-import { unzipSync as W } from "fflate";
-function F(s) {
-  const t = s.cache.custom;
-  return t.spla || s.cache.addCustom("spla"), t.spla;
+import M, { GameObjects as q, Plugins as J } from "phaser";
+import { unzipSync as Q } from "fflate";
+function V(n) {
+  const t = n.cache.custom;
+  return t.spla || n.cache.addCustom("spla"), t.spla;
 }
-const E = "spriteloop", rt = {
-  EVENT: E
+const F = "spriteloop", yt = {
+  EVENT: F
 };
-function d(s, t) {
-  return typeof s == "number" && !Number.isNaN(s) ? s : t;
+function d(n, t) {
+  return typeof n == "number" && !Number.isNaN(n) ? n : t;
 }
-function I(s, t) {
-  return s.localeCompare(t, void 0, { sensitivity: "accent" }) === 0;
+function I(n, t) {
+  return n.localeCompare(t, void 0, { sensitivity: "accent" }) === 0;
 }
-function q(s, t) {
-  if (!s || !t)
+function Z(n, t) {
+  if (!n || !t)
     return -1;
-  const e = s.animations.findIndex((n) => n.id === t);
-  return e >= 0 ? e : s.animations.findIndex((n) => I(n.name, t));
+  const e = n.animations.findIndex((s) => s.id === t);
+  return e >= 0 ? e : n.animations.findIndex((s) => I(s.name, t));
 }
-function A(s, t) {
-  if (!s || !t)
+function Y(n, t) {
+  if (!n || !t)
     return -1;
-  const e = s.skins.findIndex((n) => n.id === t);
-  return e >= 0 ? e : s.skins.findIndex((n) => I(n.name, t));
+  const e = n.skins.findIndex((s) => s.id === t);
+  return e >= 0 ? e : n.skins.findIndex((s) => I(s.name, t));
 }
-function g(s, t) {
-  if (!s || !t)
+function y(n, t) {
+  if (!n || !t)
     return -1;
-  const e = s.parts.findIndex((i) => i.id === t);
+  const e = n.parts.findIndex((i) => i.id === t);
   if (e >= 0)
     return e;
-  const n = s.parts.findIndex((i) => i.key === t);
-  return n >= 0 ? n : s.parts.findIndex((i) => I(i.name, t));
+  const s = n.parts.findIndex((i) => i.key === t);
+  return s >= 0 ? s : n.parts.findIndex((i) => I(i.name, t));
 }
-function b(s, t, e) {
-  if (!s || t < 0 || !e || I(e, "default"))
+function T(n, t, e) {
+  if (!n || t < 0 || !e || I(e, "default"))
     return -1;
-  const n = s.parts[t];
-  if (!n)
+  const s = n.parts[t];
+  if (!s)
     return -1;
-  const i = s.variants.findIndex(
-    (c) => c.id === e && c.partId === n.id
+  const i = n.variants.findIndex(
+    (a) => a.id === e && a.partId === s.id
   );
   if (i >= 0)
     return i;
-  const r = s.variants.findIndex(
-    (c) => c.key === e && c.partId === n.id
+  const r = n.variants.findIndex(
+    (a) => a.key === e && a.partId === s.id
   );
-  return r >= 0 ? r : s.variants.findIndex(
-    (c) => I(c.name, e) && c.partId === n.id
+  return r >= 0 ? r : n.variants.findIndex(
+    (a) => I(a.name, e) && a.partId === s.id
   );
 }
-function $(s) {
-  const t = s.tint;
+function K(n) {
+  const t = n.tint;
   return {
-    x: d(s.x, 0),
-    y: d(s.y, 0),
-    rotation: d(s.rotation, 0),
-    skewX: d(s.skewX, 0),
-    skewY: d(s.skewY, 0),
-    scaleX: d(s.scaleX, 1),
-    scaleY: d(s.scaleY, 1),
-    opacity: d(s.opacity, 1),
-    zOffset: d(s.zOffset, 0),
+    x: d(n.x, 0),
+    y: d(n.y, 0),
+    rotation: d(n.rotation, 0),
+    skewX: d(n.skewX, 0),
+    skewY: d(n.skewY, 0),
+    scaleX: d(n.scaleX, 1),
+    scaleY: d(n.scaleY, 1),
+    opacity: d(n.opacity, 1),
+    zOffset: d(n.zOffset, 0),
     tint: Array.isArray(t) && t.length === 3 ? t.map((e) => Math.max(0, Math.min(1, Number(e)))) : [1, 1, 1]
   };
 }
-function H(s) {
-  if (s.format !== "spla" || s.version !== 1)
+function D(n) {
+  if (typeof n != "object" || n === null)
+    return;
+  const t = n, e = Array.isArray(t.vertices) ? t.vertices : [], s = Array.isArray(t.indices) ? t.indices : [], i = e.map((o) => ({
+    x: d(o == null ? void 0 : o.x, 0),
+    y: d(o == null ? void 0 : o.y, 0),
+    u: d(o == null ? void 0 : o.u, 0),
+    v: d(o == null ? void 0 : o.v, 0)
+  })), r = s.map((o) => Number(o));
+  return i.length >= 3 && r.length >= 3 && r.length % 3 === 0 && r.every((o) => Number.isInteger(o) && o >= 0 && o < i.length) ? { vertices: i, indices: r } : void 0;
+}
+function P(n, t, e) {
+  if (!t)
+    return {};
+  const s = {}, i = n.vertices;
+  if (Array.isArray(i) && i.length === t.vertices.length) {
+    const o = new Float32Array(i.length * 2);
+    for (let l = 0; l < i.length; l++) {
+      const h = i[l];
+      o[l * 2] = d(h == null ? void 0 : h.x, t.vertices[l].x), o[l * 2 + 1] = d(h == null ? void 0 : h.y, t.vertices[l].y);
+    }
+    s.vertices = o;
+  }
+  const r = t.indices.length / 3 | 0, a = n.triangleOrder;
+  if (Array.isArray(a) && a.length === r) {
+    const o = a.map((p) => Number(p));
+    if (new Set(o).size === r && o.every((p) => Number.isInteger(p) && p >= 0 && p < r)) {
+      const p = o.join(",");
+      let c = e.get(p);
+      c || (c = o, e.set(p, c)), s.triangleOrder = c;
+    }
+  }
+  return s;
+}
+function tt(n) {
+  if (n.format !== "spla" || n.version !== 1)
     throw new Error("Unsupported SpriteLoop package manifest");
-  const t = s.canvas, e = d(t == null ? void 0 : t.width, 0), n = d(t == null ? void 0 : t.height, 0);
-  if (e <= 0 || n <= 0)
+  const t = n.canvas, e = d(t == null ? void 0 : t.width, 0), s = d(t == null ? void 0 : t.height, 0);
+  if (e <= 0 || s <= 0)
     throw new Error("SpriteLoop package canvas size is invalid");
-  const i = (s.parts || []).map((o) => {
-    var u, h;
+  const i = (n.parts || []).map((c) => {
+    var f, u;
     return {
-      id: String(o.id),
-      key: String(o.key || o.id),
-      name: String(o.name || o.key || o.id),
-      asset: o.asset ? String(o.asset) : void 0,
-      transformOnly: o.kind === "empty" || o.transformOnly === !0,
-      width: d(o.width, 0),
-      height: d(o.height, 0),
+      id: String(c.id),
+      key: String(c.key || c.id),
+      name: String(c.name || c.key || c.id),
+      asset: c.asset ? String(c.asset) : void 0,
+      transformOnly: c.kind === "empty" || c.transformOnly === !0,
+      width: d(c.width, 0),
+      height: d(c.height, 0),
       pivot: {
-        x: d((u = o.pivot) == null ? void 0 : u.x, d(o.width, 0) * 0.5),
-        y: d((h = o.pivot) == null ? void 0 : h.y, d(o.height, 0) * 0.5)
+        x: d((f = c.pivot) == null ? void 0 : f.x, d(c.width, 0) * 0.5),
+        y: d((u = c.pivot) == null ? void 0 : u.y, d(c.height, 0) * 0.5)
       },
-      drawOrder: d(o.drawOrder, 0),
-      visible: o.visible !== !1
+      drawOrder: d(c.drawOrder, 0),
+      visible: c.visible !== !1,
+      mesh: D(c.mesh)
     };
-  }), r = (s.variants || []).map((o) => ({
-    id: String(o.id),
-    key: String(o.key || o.id),
-    name: String(o.name || o.key || o.id),
-    partId: String(o.part),
-    asset: o.asset ? String(o.asset) : void 0,
-    width: d(o.width, 0),
-    height: d(o.height, 0),
-    offsetX: d(o.offsetX, 0),
-    offsetY: d(o.offsetY, 0),
-    rotationDegrees: d(o.rotation, 0),
-    zOffset: d(o.zOffset, 0)
-  })), c = (s.skins || []).map((o) => ({
-    id: String(o.id),
-    name: String(o.name || o.id),
-    parts: B(o.parts)
-  })), l = (s.states || []).map((o) => ({
-    id: String(o.id),
-    key: String(o.key || o.id),
-    name: String(o.name || o.key || o.id),
-    partId: String(o.part)
-  })), a = (s.animations || []).map((o) => ({
-    id: String(o.id),
-    name: String(o.name || o.id),
-    fps: d(o.fps, 24),
-    loop: o.loop !== !1,
-    frames: (o.frames || []).map((u) => ({
-      index: d(u.index, 0),
-      sourceFrame: d(u.sourceFrame, d(u.index, 0)),
-      parts: (u.parts || []).map((h) => ({
-        partId: String(h.part),
-        stateIndex: C(l, h.state ?? h.stateIndex),
-        nextStateIndex: C(l, h.nextState ?? h.nextStateIndex),
-        hasNextState: h.hasNextState === !0 || h.nextState !== void 0 || h.nextStateIndex !== void 0,
-        stateMix: j(d(h.stateMix, 0)),
-        ...$(h)
+  }), r = new Map(i.map((c) => [c.id, c.mesh])), a = /* @__PURE__ */ new Map(), o = (n.variants || []).map((c) => ({
+    id: String(c.id),
+    key: String(c.key || c.id),
+    name: String(c.name || c.key || c.id),
+    partId: String(c.part),
+    asset: c.asset ? String(c.asset) : void 0,
+    width: d(c.width, 0),
+    height: d(c.height, 0),
+    offsetX: d(c.offsetX, 0),
+    offsetY: d(c.offsetY, 0),
+    rotationDegrees: d(c.rotation, 0),
+    zOffset: d(c.zOffset, 0)
+  })), l = (n.skins || []).map((c) => ({
+    id: String(c.id),
+    name: String(c.name || c.id),
+    parts: et(c.parts)
+  })), h = (n.states || []).map((c) => ({
+    id: String(c.id),
+    key: String(c.key || c.id),
+    name: String(c.name || c.key || c.id),
+    partId: String(c.part)
+  })), p = (n.animations || []).map((c) => ({
+    id: String(c.id),
+    name: String(c.name || c.id),
+    fps: d(c.fps, 24),
+    loop: c.loop !== !1,
+    frames: (c.frames || []).map((f) => ({
+      index: d(f.index, 0),
+      sourceFrame: d(f.sourceFrame, d(f.index, 0)),
+      parts: (f.parts || []).map((u) => ({
+        partId: String(u.part),
+        stateIndex: R(h, u.state ?? u.stateIndex),
+        nextStateIndex: R(h, u.nextState ?? u.nextStateIndex),
+        hasNextState: u.hasNextState === !0 || u.nextState !== void 0 || u.nextStateIndex !== void 0,
+        stateMix: B(d(u.stateMix, 0)),
+        ...K(u),
+        ...P(u, r.get(String(u.part)), a)
       })),
-      events: (u.events || []).map((h) => ({
-        name: String(h.name || h.eventName || ""),
-        data: String(h.data || "")
+      events: (f.events || []).map((u) => ({
+        name: String(u.name || u.eventName || ""),
+        data: String(u.data || "")
       }))
     }))
   }));
   return {
-    name: String(s.name || "spla"),
+    name: String(n.name || "spla"),
     canvasWidth: e,
-    canvasHeight: n,
+    canvasHeight: s,
     parts: i,
-    variants: r,
-    skins: c,
-    states: l,
-    animations: a
+    variants: o,
+    skins: l,
+    states: h,
+    animations: p
   };
 }
-function _(s, t, e, n) {
+function C(n, t, e, s) {
   return {
-    x: s - e * 0.5,
-    y: t - n * 0.5
+    x: n - e * 0.5,
+    y: t - s * 0.5
   };
 }
-function ot(s, t) {
-  if (!s || !t)
+function It(n, t) {
+  if (!n || !t)
     return -1;
-  const e = s.states.findIndex((i) => i.id === t);
+  const e = n.states.findIndex((i) => i.id === t);
   if (e >= 0)
     return e;
-  const n = s.states.findIndex((i) => i.key === t);
-  return n >= 0 ? n : s.states.findIndex((i) => I(i.name, t));
+  const s = n.states.findIndex((i) => i.key === t);
+  return s >= 0 ? s : n.states.findIndex((i) => I(i.name, t));
 }
-function C(s, t) {
+function R(n, t) {
   if (typeof t == "number" && t >= 0)
-    return t < s.length ? t : -1;
+    return t < n.length ? t : -1;
   if (typeof t == "string" && t.length > 0) {
-    const e = s.findIndex((i) => i.id === t);
+    const e = n.findIndex((i) => i.id === t);
     if (e >= 0)
       return e;
-    const n = s.findIndex((i) => i.key === t);
-    return n >= 0 ? n : s.findIndex((i) => I(i.name, t));
+    const s = n.findIndex((i) => i.key === t);
+    return s >= 0 ? s : n.findIndex((i) => I(i.name, t));
   }
   return -1;
 }
-function B(s) {
+function et(n) {
   const t = {};
-  for (const [e, n] of Object.entries(s || {})) {
-    if (typeof n != "object" || n === null)
+  for (const [e, s] of Object.entries(n || {})) {
+    if (typeof s != "object" || s === null)
       continue;
-    const i = n, r = i.states, c = {};
-    for (const [l, a] of Object.entries(r || {}))
-      a != null && (c[l] = String(a));
+    const i = s, r = i.states, a = {};
+    for (const [o, l] of Object.entries(r || {}))
+      l != null && (a[o] = String(l));
     t[e] = {
       variant: i.variant ? String(i.variant) : void 0,
       visible: i.visible === !1 ? !1 : i.visible === !0 ? !0 : void 0,
-      states: Object.keys(c).length > 0 ? c : void 0
+      states: Object.keys(a).length > 0 ? a : void 0
     };
   }
   return t;
 }
-function j(s) {
-  return Math.max(0, Math.min(1, s));
+function B(n) {
+  return Math.max(0, Math.min(1, n));
 }
-function k(s, t) {
-  const e = t || s, n = s.width, i = s.height, r = d(e.width, n), c = d(e.height, i), l = s.pivot.x, a = s.pivot.y;
+function k(n, t) {
+  const e = t || n, s = n.width, i = n.height, r = d(e.width, s), a = d(e.height, i), o = n.pivot.x, l = n.pivot.y;
   return {
     asset: e.asset,
     width: r,
-    height: c,
-    pivotX: t ? l + (r - n) * 0.5 - t.offsetX : l,
-    pivotY: t ? a + (c - i) * 0.5 - t.offsetY : a,
+    height: a,
+    pivotX: t ? o + (r - s) * 0.5 - t.offsetX : o,
+    pivotY: t ? l + (a - i) * 0.5 - t.offsetY : l,
     rotationDegrees: t ? t.rotationDegrees : 0,
     zOffset: t ? t.zOffset : 0
   };
 }
-function N(s, t) {
-  return !s || !s.parts ? null : s.parts[t] || s.parts[t.replace(/-/g, "_")] || null;
+function st(n, t) {
+  return !n || !n.parts ? null : n.parts[t] || n.parts[t.replace(/-/g, "_")] || null;
 }
-function O(s, t, e, n, i, r) {
-  var o, u, h;
-  const c = r.get(t.id);
-  if (c !== void 0) {
-    if (c < 0)
-      return k(t, null);
-    const p = s.variants[c];
-    return k(t, p);
-  }
-  const l = i >= 0 ? s.skins[i] : null, a = N(l, t.id);
-  if ((a == null ? void 0 : a.visible) === !1)
+function z(n, t, e, s, i, r) {
+  var h, p, c;
+  const a = i >= 0 ? n.skins[i] : null, o = st(a, t.id);
+  if (!((o == null ? void 0 : o.visible) ?? t.visible))
     return null;
-  if (n >= 0) {
-    const p = s.states[n];
-    if (p && p.partId === t.id) {
-      const f = ((o = a == null ? void 0 : a.states) == null ? void 0 : o[p.id]) ?? ((u = a == null ? void 0 : a.states) == null ? void 0 : u[p.key]) ?? ((h = a == null ? void 0 : a.states) == null ? void 0 : h[p.name]);
-      if (f) {
-        const x = b(s, e, f);
-        if (x >= 0)
-          return k(t, s.variants[x]);
+  const l = r.get(t.id);
+  if (l !== void 0) {
+    if (l < 0)
+      return k(t, null);
+    const f = n.variants[l];
+    return k(t, f);
+  }
+  if (s >= 0) {
+    const f = n.states[s];
+    if (f && f.partId === t.id) {
+      const u = ((h = o == null ? void 0 : o.states) == null ? void 0 : h[f.id]) ?? ((p = o == null ? void 0 : o.states) == null ? void 0 : p[f.key]) ?? ((c = o == null ? void 0 : o.states) == null ? void 0 : c[f.name]);
+      if (u) {
+        const g = T(n, e, u);
+        if (g >= 0)
+          return k(t, n.variants[g]);
       }
     }
   }
-  if (a != null && a.variant) {
-    const p = b(s, e, a.variant);
-    if (p >= 0)
-      return k(t, s.variants[p]);
+  if (o != null && o.variant) {
+    const f = T(n, e, o.variant);
+    if (f >= 0)
+      return k(t, n.variants[f]);
   }
   return k(t, null);
 }
-function G(s, t, e, n, i) {
-  const r = g(s, t), c = r >= 0 ? s.parts[r] : null;
-  if (!c || c.transformOnly)
+function nt(n, t, e, s, i) {
+  const r = y(n, t), a = r >= 0 ? n.parts[r] : null;
+  if (!a || a.transformOnly)
     return { current: null, next: null, mix: 0 };
-  const l = O(
-    s,
-    c,
+  const o = z(
+    n,
+    a,
     r,
     (e == null ? void 0 : e.stateIndex) ?? -1,
-    n,
+    s,
     i
   );
   if (!e || !e.hasNextState || e.nextStateIndex < 0 || e.stateMix <= 0)
-    return { current: l, next: null, mix: 0 };
-  const a = O(
-    s,
-    c,
+    return { current: o, next: null, mix: 0 };
+  const l = z(
+    n,
+    a,
     r,
     e.nextStateIndex,
-    n,
+    s,
     i
   );
-  return !l && a ? { current: a, next: null, mix: 0 } : a ? {
-    current: l,
-    next: a,
-    mix: j(e.stateMix)
-  } : { current: l, next: null, mix: 0 };
+  return !o && l ? { current: l, next: null, mix: 0 } : l ? {
+    current: o,
+    next: l,
+    mix: B(e.stateMix)
+  } : { current: o, next: null, mix: 0 };
 }
-function J(s, t = "") {
-  const e = s instanceof Uint8Array ? s : new Uint8Array(s), n = W(e), i = n["manifest.json"];
+function it(n, t = "") {
+  const e = n instanceof Uint8Array ? n : new Uint8Array(n), s = Q(e), i = s["manifest.json"];
   if (!i)
     throw new Error(`SpriteLoop package '${t}' is missing manifest.json`);
-  const r = JSON.parse(new TextDecoder().decode(i)), c = H(r), l = {};
-  for (const [a, o] of Object.entries(n))
-    a.endsWith("/") || a === "manifest.json" || (l[a] = o);
-  for (const a of c.parts)
-    if (a.asset && !l[a.asset])
-      throw new Error(`SpriteLoop package '${t}' is missing asset '${a.asset}'`);
-  for (const a of c.variants)
-    if (a.asset && !l[a.asset])
-      throw new Error(`SpriteLoop package '${t}' is missing asset '${a.asset}'`);
+  const r = JSON.parse(new TextDecoder().decode(i)), a = tt(r), o = {};
+  for (const [l, h] of Object.entries(s))
+    l.endsWith("/") || l === "manifest.json" || (o[l] = h);
+  for (const l of a.parts)
+    if (l.asset && !o[l.asset])
+      throw new Error(`SpriteLoop package '${t}' is missing asset '${l.asset}'`);
+  for (const l of a.variants)
+    if (l.asset && !o[l.asset])
+      throw new Error(`SpriteLoop package '${t}' is missing asset '${l.asset}'`);
   return {
     path: t,
     byteCount: e.byteLength,
-    ...c,
-    assets: l
+    ...a,
+    assets: o
   };
 }
-function z(s, t) {
-  return `${s}!${t}`;
+function A(n, t) {
+  return `${n}!${t}`;
 }
-class Q extends T.Loader.File {
-  constructor(t, e, n, i) {
+class rt extends M.Loader.File {
+  constructor(t, e, s, i) {
     if (typeof e == "object") {
       const r = e;
-      e = r.key, n = r.url, i = r.xhrSettings;
+      e = r.key, s = r.url, i = r.xhrSettings;
     }
     super(t, {
       type: "spla",
@@ -298,102 +334,127 @@ class Q extends T.Loader.File {
       extension: "spla",
       responseType: "arraybuffer",
       key: e,
-      url: n,
+      url: s,
       xhrSettings: i
     });
   }
   onProcess() {
-    this.state = T.Loader.FILE_PROCESSING;
+    this.state = M.Loader.FILE_PROCESSING;
     try {
-      const t = new Uint8Array(this.xhrLoader.response), e = J(t, String(this.url || this.key)), n = this.loader.scene.game, i = F(n), r = this.loader.scene.textures, c = Object.entries(e.assets);
-      if (c.length === 0) {
+      const t = new Uint8Array(this.xhrLoader.response), e = it(t, String(this.url || this.key)), s = this.loader.scene.game, i = V(s), r = this.loader.scene.textures, a = Object.entries(e.assets);
+      if (a.length === 0) {
         i.add(this.key, {
           ...e,
           assets: []
         }), this.data = i.get(this.key), this.onProcessComplete();
         return;
       }
-      let l = c.length, a = !1;
-      const o = () => {
+      let o = a.length, l = !1;
+      const h = () => {
         i.add(this.key, {
           ...e,
           assets: Object.keys(e.assets)
         }), this.data = i.get(this.key), this.onProcessComplete();
-      }, u = (h) => {
-        a || (a = !0, console.error(h), this.onProcessError());
+      }, p = (c) => {
+        l || (l = !0, console.error(c), this.onProcessError());
       };
-      for (const [h, p] of c) {
-        const f = z(this.key, h), x = new Blob([Uint8Array.from(p)], { type: "image/png" }), m = URL.createObjectURL(x), y = new Image();
-        y.onload = () => {
-          URL.revokeObjectURL(m), !a && (r.exists(f) && r.remove(f), r.addImage(f, y), l -= 1, l === 0 && o());
-        }, y.onerror = () => {
-          URL.revokeObjectURL(m), u(new Error(`Failed to decode SpriteLoop texture '${h}'`));
-        }, y.src = m;
+      for (const [c, f] of a) {
+        const u = A(this.key, c), g = new Blob([Uint8Array.from(f)], { type: "image/png" }), x = URL.createObjectURL(g), m = new Image();
+        m.onload = () => {
+          URL.revokeObjectURL(x), !l && (r.exists(u) && r.remove(u), r.addImage(u, m), o -= 1, o === 0 && h());
+        }, m.onerror = () => {
+          URL.revokeObjectURL(x), p(new Error(`Failed to decode SpriteLoop texture '${c}'`));
+        }, m.src = x;
       }
     } catch (t) {
       console.error(t), this.onProcessError();
     }
   }
 }
-function Z(s, t, e) {
+function ot(n, t, e) {
   if (Array.isArray(t)) {
-    this.multiFile(this.spla, s, t, e);
+    this.multiFile(this.spla, n, t, e);
     return;
   }
-  this.addFile(new Q(this, s, t, e));
+  this.addFile(new rt(this, n, t, e));
 }
-const { TransformMatrix: L } = Y.Components, w = Symbol("spriteloopSkewEnabled");
-function V(s, t = 0, e = 0) {
-  const n = s;
-  if (n[w])
-    return n.skew.x = t, n.skew.y = e, n;
-  n[w] = !0, n.skew = { x: t, y: e };
-  const i = new L(), r = new L(), c = (o) => {
-    const u = Math.tan(n.skew.x), h = Math.tan(n.skew.y);
+const { TransformMatrix: j } = q.Components, O = Symbol("spriteloopSkewEnabled");
+function W(n, t = 0, e = 0) {
+  const s = n;
+  if (s[O])
+    return s.skew.x = t, s.skew.y = e, s;
+  s[O] = !0, s.skew = { x: t, y: e };
+  const i = new j(), r = new j(), a = (h) => {
+    const p = Math.tan(s.skew.x), c = Math.tan(s.skew.y);
     return i.setTransform(
       1,
-      h,
-      u,
+      c,
+      p,
       1,
-      -u * n.y,
-      -h * n.x
-    ), o ? (r.copyFrom(o), r.multiply(i), r) : i;
+      -p * s.y,
+      -c * s.x
+    ), h ? (r.copyFrom(h), r.multiply(i), r) : i;
   };
-  s.addRenderStep((o, u, h, p, f, x, m) => {
-    u.renderWebGLStep(
-      o,
-      u,
+  n.addRenderStep((h, p, c, f, u, g, x) => {
+    p.renderWebGLStep(
       h,
-      c(p),
-      (f ?? 0) + 1,
-      x,
-      m
+      p,
+      c,
+      a(f),
+      (u ?? 0) + 1,
+      g,
+      x
     );
   }, 0);
-  const l = s, a = l.renderCanvas.bind(l);
-  return l.renderCanvas = function(...o) {
-    return o[3] = c(o[3]), a(...o);
-  }, n;
+  const o = n, l = o.renderCanvas.bind(o);
+  return o.renderCanvas = function(...h) {
+    return h[3] = a(h[3]), l(...h);
+  }, s;
 }
-function K(s) {
-  return !!s[w];
+function at(n) {
+  return !!n[O];
+}
+const S = Math.PI / 180, E = 4, N = 4;
+function ct(n) {
+  return n.indices.length / 3 | 0;
+}
+function lt(n) {
+  const t = new Array(n.vertices.length * E).fill(0);
+  for (let e = 0; e < n.vertices.length; e++)
+    t[e * E + 2] = n.vertices[e].u, t[e * E + 3] = n.vertices[e].v;
+  return t;
+}
+function U(n, t) {
+  const e = ct(n), s = t && t.length === e ? t : null, i = new Array(e * N);
+  for (let r = 0; r < e; r++) {
+    const o = (s ? s[r] : r) * 3, l = r * N;
+    i[l] = n.indices[o], i[l + 1] = n.indices[o + 1], i[l + 2] = n.indices[o + 2], i[l + 3] = 0;
+  }
+  return i;
+}
+function ht(n, t, e, s, i, r = 0) {
+  const a = t.mesh, o = e.vertices, l = (e.rotation + r) * S, h = Math.cos(l), p = Math.sin(l), c = Math.tan(e.skewX * S), f = Math.tan(e.skewY * S), u = o !== void 0 && o.length === a.vertices.length * 2;
+  for (let g = 0; g < a.vertices.length; g++) {
+    const x = (u ? o[g * 2] : a.vertices[g].x) - t.pivot.x, m = (u ? o[g * 2 + 1] : a.vertices[g].y) - t.pivot.y, b = x * e.scaleX, X = m * e.scaleY, L = b * h - X * p, _ = b * p + X * h;
+    n[g * E] = s + L + c * _, n[g * E + 1] = i + _ + f * L;
+  }
 }
 const v = Math.PI / 180;
-function D(s, t, e, n = {}) {
+function dt(n, t, e, s = {}) {
   if (!t)
     return null;
-  const i = g(s, e), r = i >= 0 ? s.parts[i] : null;
+  const i = y(n, e), r = i >= 0 ? n.parts[i] : null;
   if (!r || t.partId !== r.id)
     return null;
-  const c = n.origin === "center", l = _(
+  const a = s.origin === "center", o = C(
     t.x,
     t.y,
-    s.canvasWidth,
-    s.canvasHeight
-  ), a = {
+    n.canvasWidth,
+    n.canvasHeight
+  ), l = {
     position: {
-      x: l.x,
-      y: -l.y
+      x: o.x,
+      y: -o.y
     },
     rotation: -t.rotation,
     scale: {
@@ -406,35 +467,39 @@ function D(s, t, e, n = {}) {
     },
     opacity: t.opacity
   };
-  if (c && !r.transformOnly) {
-    const o = (r.width * 0.5 - r.pivot.x) * t.scaleX, u = (r.pivot.y - r.height * 0.5) * t.scaleY, h = Math.tan(-t.skewX * v), p = Math.tan(-t.skewY * v), f = o + h * u, x = p * o + u, m = -t.rotation * v, y = Math.cos(m), M = Math.sin(m);
-    a.position.x += f * y - x * M, a.position.y += f * M + x * y;
+  if (a && !r.transformOnly) {
+    const h = (r.width * 0.5 - r.pivot.x) * t.scaleX, p = (r.pivot.y - r.height * 0.5) * t.scaleY, c = Math.tan(-t.skewX * v), f = Math.tan(-t.skewY * v), u = h + c * p, g = f * h + p, x = -t.rotation * v, m = Math.cos(x), b = Math.sin(x);
+    l.position.x += u * m - g * b, l.position.y += u * b + g * m;
   }
-  return a;
+  return l;
 }
-function P(s, t, e) {
-  const n = g(s, e), i = n >= 0 ? s.parts[n] : null;
+function ut(n, t, e) {
+  const s = y(n, e), i = s >= 0 ? n.parts[s] : null;
   return i && t.find((r) => r.partId === i.id) || null;
 }
-function X(s, t, e, n, i, r) {
-  const c = _(
+function $(n, t, e, s, i, r) {
+  const a = C(
     t.x,
     t.y,
     i.canvasWidth,
     i.canvasHeight
   );
-  s.setVisible(!0), s.setOrigin(n.pivotX / n.width, n.pivotY / n.height), s.setPosition(c.x, c.y), s.setRotation((t.rotation + n.rotationDegrees) * v), s.setScale(t.scaleX, t.scaleY), K(s) && (s.skew.x = t.skewX * v, s.skew.y = t.skewY * v);
-  const [l, a, o] = t.tint, u = tt(l * r.r, a * r.g, o * r.b);
-  s.setAlpha(t.opacity), u === 16777215 ? s.clearTint() : s.setTint(u);
+  n.setVisible(!0), n.setOrigin(s.pivotX / s.width, s.pivotY / s.height), n.setPosition(a.x, a.y), n.setRotation((t.rotation + s.rotationDegrees) * v), n.setScale(t.scaleX, t.scaleY), at(n) && (n.skew.x = t.skewX * v, n.skew.y = t.skewY * v);
+  const o = G(t, r);
+  n.setAlpha(t.opacity), o === 16777215 ? n.clearTint() : n.setTint(o);
 }
-function tt(s, t, e) {
-  const n = (l) => Math.max(0, Math.min(1, l)), i = Math.floor(n(s) * 255), r = Math.floor(n(t) * 255), c = Math.floor(n(e) * 255);
-  return i << 16 | r << 8 | c;
+function G(n, t) {
+  const [e, s, i] = n.tint;
+  return pt(e * t.r, s * t.g, i * t.b);
 }
-const R = 256;
-class et {
-  constructor(t, e = R) {
-    this.pendingEvents = [], this.droppedEventCount = 0, this.playbackRate = 1, this.playing = !1, this.playbackEventsEnabled = !0, this.loopOverride = null, this.elapsedSeconds = 0, this.currentAnimationIndex = -1, this.currentFrameIndex = 0, this.emitter = null, this.package = t, this.maxPendingEvents = e > 0 ? e : R;
+function pt(n, t, e) {
+  const s = (o) => Math.max(0, Math.min(1, o)), i = Math.floor(s(n) * 255), r = Math.floor(s(t) * 255), a = Math.floor(s(e) * 255);
+  return i << 16 | r << 8 | a;
+}
+const H = 256;
+class ft {
+  constructor(t, e = H) {
+    this.pendingEvents = [], this.droppedEventCount = 0, this.playbackRate = 1, this.playing = !1, this.playbackEventsEnabled = !0, this.loopOverride = null, this.elapsedSeconds = 0, this.currentAnimationIndex = -1, this.currentFrameIndex = 0, this.emitter = null, this.package = t, this.maxPendingEvents = e > 0 ? e : H;
   }
   get currentAnimation() {
     return this.currentAnimationIndex >= 0 ? this.package.animations[this.currentAnimationIndex] : null;
@@ -451,11 +516,11 @@ class et {
     return t ? this.loopOverride !== null ? this.loopOverride : t.loop : !1;
   }
   play(t, e = {}) {
-    const n = q(this.package, t);
-    if (n < 0)
+    const s = Z(this.package, t);
+    if (s < 0)
       return !1;
     const i = e.emitEvents !== !1;
-    return this.currentAnimationIndex = n, this.elapsedSeconds = 0, this.currentFrameIndex = 0, this.playing = !0, this.playbackEventsEnabled = i, this.loopOverride = typeof e.loop == "boolean" ? e.loop : null, i && this.queueFrameEvents(this.currentAnimation, 0), !0;
+    return this.currentAnimationIndex = s, this.elapsedSeconds = 0, this.currentFrameIndex = 0, this.playing = !0, this.playbackEventsEnabled = i, this.loopOverride = typeof e.loop == "boolean" ? e.loop : null, i && this.queueFrameEvents(this.currentAnimation, 0), !0;
   }
   stop() {
     this.playing = !1;
@@ -464,26 +529,26 @@ class et {
     const e = this.currentAnimation;
     if (!this.playing || !e || e.frames.length === 0 || e.fps <= 0)
       return;
-    const n = this.rawFrameIndexForTime(e);
+    const s = this.rawFrameIndexForTime(e);
     this.elapsedSeconds += t * this.playbackRate;
     const i = this.rawFrameIndexForTime(e);
-    this.playbackEventsEnabled && this.queueCrossedEvents(e, n, i), this.currentFrameIndex = this.frameIndexForTime(e);
+    this.playbackEventsEnabled && this.queueCrossedEvents(e, s, i), this.currentFrameIndex = this.frameIndexForTime(e);
   }
   setTime(t, e = {}) {
-    const n = this.currentAnimation;
-    if (!n || n.frames.length === 0)
+    const s = this.currentAnimation;
+    if (!s || s.frames.length === 0)
       return;
     const i = e.emitEvents !== !1;
     this.elapsedSeconds = Math.max(0, t);
-    const r = this.frameIndexForTime(n);
-    i && this.playbackEventsEnabled && this.queueFrameEvents(n, r), this.currentFrameIndex = r;
+    const r = this.frameIndexForTime(s);
+    i && this.playbackEventsEnabled && this.queueFrameEvents(s, r), this.currentFrameIndex = r;
   }
   setFrame(t, e = {}) {
-    const n = this.currentAnimation;
-    if (!n || n.frames.length === 0)
+    const s = this.currentAnimation;
+    if (!s || s.frames.length === 0)
       return;
-    const i = e.emitEvents !== !1, r = Math.max(0, Math.min(t, n.frames.length - 1));
-    this.elapsedSeconds = r / n.fps, this.currentFrameIndex = r, i && this.playbackEventsEnabled && this.queueFrameEvents(n, r);
+    const i = e.emitEvents !== !1, r = Math.max(0, Math.min(t, s.frames.length - 1));
+    this.elapsedSeconds = r / s.fps, this.currentFrameIndex = r, i && this.playbackEventsEnabled && this.queueFrameEvents(s, r);
   }
   consumeEvents() {
     const t = this.pendingEvents.slice();
@@ -497,37 +562,37 @@ class et {
       return 0;
     const e = this.rawFrameIndexForTime(t);
     if (this.effectiveLoop) {
-      const n = t.frames.length;
-      return (e % n + n) % n;
+      const s = t.frames.length;
+      return (e % s + s) % s;
     }
     return Math.max(0, Math.min(e, t.frames.length - 1));
   }
-  queueCrossedEvents(t, e, n) {
+  queueCrossedEvents(t, e, s) {
     if (!t || t.frames.length === 0)
       return;
     if (this.effectiveLoop) {
-      const c = t.frames.length;
-      if (n >= e)
-        for (let l = e + 1; l <= n; l++)
-          this.queueFrameEvents(t, (l % c + c) % c);
+      const a = t.frames.length;
+      if (s >= e)
+        for (let o = e + 1; o <= s; o++)
+          this.queueFrameEvents(t, (o % a + a) % a);
       else
-        for (let l = e + 1; l < e + c; l++)
-          this.queueFrameEvents(t, (l % c + c) % c);
+        for (let o = e + 1; o < e + a; o++)
+          this.queueFrameEvents(t, (o % a + a) % a);
       return;
     }
-    const i = t.frames.length - 1, r = Math.min(n, i);
-    for (let c = e + 1; c <= r; c++)
-      this.queueFrameEvents(t, c);
+    const i = t.frames.length - 1, r = Math.min(s, i);
+    for (let a = e + 1; a <= r; a++)
+      this.queueFrameEvents(t, a);
   }
   queueFrameEvents(t, e) {
-    const n = t.frames[e];
-    if (n)
-      for (const i of n.events)
+    const s = t.frames[e];
+    if (s)
+      for (const i of s.events)
         this.queueEvent({
           animationId: t.id,
           animationName: t.name,
-          frameIndex: n.index,
-          sourceFrame: n.sourceFrame,
+          frameIndex: s.index,
+          sourceFrame: s.sourceFrame,
           name: i.name,
           eventName: i.name,
           data: i.data
@@ -540,16 +605,16 @@ class et {
     if (!this.emitter)
       return;
     const e = t.eventName || t.name;
-    this.emitter.emit(e, t), e !== E && this.emitter.emit(E, t);
+    this.emitter.emit(e, t), e !== F && this.emitter.emit(F, t);
   }
 }
-class at extends Y.Container {
-  constructor(t, e, n, i, r = {}) {
-    super(t, e, n), this.variantOverrides = /* @__PURE__ */ new Map(), this.tint = { r: 1, g: 1, b: 1 }, this.partImages = /* @__PURE__ */ new Map(), this.partMixImages = /* @__PURE__ */ new Map(), this.playbackRate = 1, this.splaKey = i;
-    const c = F(t.game).get(i);
-    if (!c)
+class vt extends q.Container {
+  constructor(t, e, s, i, r = {}) {
+    super(t, e, s), this.variantOverrides = /* @__PURE__ */ new Map(), this.tint = { r: 1, g: 1, b: 1 }, this.partImages = /* @__PURE__ */ new Map(), this.partMixImages = /* @__PURE__ */ new Map(), this.partMeshes = /* @__PURE__ */ new Map(), this.playbackRate = 1, this.meshVertexData = /* @__PURE__ */ new Map(), this.meshIndexOrder = /* @__PURE__ */ new Map(), this.splaKey = i;
+    const a = V(t.game).get(i);
+    if (!a)
       throw new Error(`SpriteLoop package '${i}' is not loaded`);
-    this.package = c, this.player = new et(this.package, r.maxPendingEvents), this.player.emitter = this, this.skinIndex = A(this.package, r.skin || "default"), t.add.existing(this), this.setSize(this.package.canvasWidth, this.package.canvasHeight), this.createPartImages(), this.applyFrame(), r.autoplay !== !1 && this.package.animations.length > 0 && this.play(r.animation || this.package.animations[0].id, {
+    this.package = a, this.player = new ft(this.package, r.maxPendingEvents), this.player.emitter = this, this.skinIndex = Y(this.package, r.skin || "default"), t.add.existing(this), this.setSize(this.package.canvasWidth, this.package.canvasHeight), this.createPartImages(), this.applyFrame(), r.autoplay !== !1 && this.package.animations.length > 0 && this.play(r.animation || this.package.animations[0].id, {
       loop: r.loop,
       emitEvents: r.emitEvents
     });
@@ -558,11 +623,26 @@ class at extends Y.Container {
     for (const t of this.package.parts) {
       if (t.transformOnly)
         continue;
-      const e = V(this.scene.add.image(0, 0, "__WHITE"));
+      const e = W(this.scene.add.image(0, 0, "__WHITE"));
       e.setName(`${t.id}__primary`), e.setVisible(!1), this.add(e), this.partImages.set(t.id, e);
-      const n = V(this.scene.add.image(0, 0, "__WHITE"));
-      n.setName(`${t.id}__mix`), n.setVisible(!1), this.add(n), this.partMixImages.set(t.id, n);
+      const s = W(this.scene.add.image(0, 0, "__WHITE"));
+      if (s.setName(`${t.id}__mix`), s.setVisible(!1), this.add(s), this.partMixImages.set(t.id, s), t.mesh) {
+        const i = this.createPartMesh(t);
+        i && (this.add(i), this.partMeshes.set(t.id, i));
+      }
     }
+  }
+  /**
+   * Meshes need Phaser's Mesh2D (added in Phaser 4.2.0), which is WebGL-only.
+   * Without it, mesh parts fall back to their plain (undeformed) image.
+   */
+  createPartMesh(t) {
+    var a;
+    const e = this.scene.add.mesh2d;
+    if (typeof e != "function" || ((a = this.scene.sys.game.renderer) == null ? void 0 : a.type) !== M.WEBGL)
+      return null;
+    const s = lt(t.mesh), i = U(t.mesh), r = e.call(this.scene.add, 0, 0, "__WHITE", s, i);
+    return r.setName(`${t.id}__mesh`), r.setOrigin(0, 0), r.setVisible(!1), r.renderAsTriangles = !0, r.flipV = !0, this.meshVertexData.set(t.id, s), this.meshIndexOrder.set(t.id, void 0), r;
   }
   play(t, e = {}) {
     return this.player.play(t, e);
@@ -571,31 +651,31 @@ class at extends Y.Container {
     this.player.stop();
   }
   setSkin(t) {
-    const e = A(this.package, t);
+    const e = Y(this.package, t);
     return e < 0 ? !1 : (this.skinIndex = e, this.applyFrame(), !0);
   }
   setVariant(t, e) {
-    const n = g(this.package, t);
-    if (n < 0)
+    const s = y(this.package, t);
+    if (s < 0)
       return !1;
-    const i = this.package.parts[n];
-    if (nt(e))
+    const i = this.package.parts[s];
+    if (gt(e))
       return this.variantOverrides.set(i.id, -1), this.applyFrame(), !0;
-    const r = b(this.package, n, e);
+    const r = T(this.package, s, e);
     return r < 0 ? !1 : (this.variantOverrides.set(i.id, r), this.applyFrame(), !0);
   }
   clearVariant(t) {
-    const e = g(this.package, t);
+    const e = y(this.package, t);
     return e < 0 ? !1 : (this.variantOverrides.delete(this.package.parts[e].id), this.applyFrame(), !0);
   }
   clearVariants() {
     this.variantOverrides.clear(), this.applyFrame();
   }
-  setTint(t, e, n) {
+  setTint(t, e, s) {
     this.tint = {
-      r: S(t),
-      g: S(e),
-      b: S(n)
+      r: w(t),
+      g: w(e),
+      b: w(s)
     }, this.applyFrame();
   }
   clearTint() {
@@ -605,11 +685,11 @@ class at extends Y.Container {
     return this.player.consumeEvents();
   }
   getPartTransform(t, e = {}) {
-    const n = this.player.currentFrame;
-    if (!n)
+    const s = this.player.currentFrame;
+    if (!s)
       return null;
-    const i = P(this.package, n.parts, t);
-    return i ? D(this.package, i, t, e) : null;
+    const i = ut(this.package, s.parts, t);
+    return i ? dt(this.package, i, t, e) : null;
   }
   preUpdate(t, e) {
     this.player.playing && (this.player.update(e / 1e3), this.applyFrame());
@@ -617,44 +697,68 @@ class at extends Y.Container {
   applyResolvedTexture(t, e) {
     if (!(e != null && e.asset))
       return t.setVisible(!1), !1;
-    const n = z(this.splaKey, e.asset);
-    return this.scene.textures.exists(n) ? (t.setTexture(n), !0) : (t.setVisible(!1), !1);
+    const s = A(this.splaKey, e.asset);
+    return this.scene.textures.exists(s) ? (t.setTexture(s), !0) : (t.setVisible(!1), !1);
   }
   applyFrame() {
     const t = this.player.currentFrame;
     if (!t)
       return;
-    const e = t.parts.slice().sort((n, i) => {
-      const r = this.package.parts[g(this.package, n.partId)], c = this.package.parts[g(this.package, i.partId)], l = ((r == null ? void 0 : r.drawOrder) || 0) + n.zOffset, a = ((c == null ? void 0 : c.drawOrder) || 0) + i.zOffset;
-      return l - a;
+    const e = t.parts.slice().sort((s, i) => {
+      const r = this.package.parts[y(this.package, s.partId)], a = this.package.parts[y(this.package, i.partId)], o = ((r == null ? void 0 : r.drawOrder) || 0) + s.zOffset, l = ((a == null ? void 0 : a.drawOrder) || 0) + i.zOffset;
+      return o - l;
     });
-    for (const n of e) {
-      const i = this.partImages.get(n.partId), r = this.partMixImages.get(n.partId), c = g(this.package, n.partId), l = c >= 0 ? this.package.parts[c] : null, a = G(
+    for (const s of e) {
+      const i = this.partImages.get(s.partId), r = this.partMixImages.get(s.partId), a = y(this.package, s.partId), o = a >= 0 ? this.package.parts[a] : null, l = nt(
         this.package,
-        n.partId,
-        n,
+        s.partId,
+        s,
         this.skinIndex,
         this.variantOverrides
-      );
-      if (!i || !r || !l) {
-        i == null || i.setVisible(!1), r == null || r.setVisible(!1);
+      ), h = this.partMeshes.get(s.partId);
+      if (!i || !r || !o) {
+        i == null || i.setVisible(!1), r == null || r.setVisible(!1), h == null || h.setVisible(!1);
         continue;
       }
-      if (!a.current) {
+      if (!l.current) {
+        i.setVisible(!1), r.setVisible(!1), h == null || h.setVisible(!1);
+        continue;
+      }
+      if (h && l.next === null && l.current.asset === o.asset && this.applyMesh(h, s, o, l.current.asset)) {
         i.setVisible(!1), r.setVisible(!1);
         continue;
       }
-      const o = a.next !== null && a.mix > 0 && a.mix < 1;
-      if (!this.applyResolvedTexture(i, a.current)) {
+      h == null || h.setVisible(!1);
+      const p = l.next !== null && l.mix > 0 && l.mix < 1;
+      if (!this.applyResolvedTexture(i, l.current)) {
         r.setVisible(!1);
         continue;
       }
-      X(i, n, l, a.current, this.package, this.tint), i.setAlpha(n.opacity * (o ? 1 - a.mix : 1)), o && a.next && this.applyResolvedTexture(r, a.next) ? (X(r, n, l, a.next, this.package, this.tint), r.setAlpha(n.opacity * a.mix)) : r.setVisible(!1);
+      $(i, s, o, l.current, this.package, this.tint), i.setAlpha(s.opacity * (p ? 1 - l.mix : 1)), p && l.next && this.applyResolvedTexture(r, l.next) ? ($(r, s, o, l.next, this.package, this.tint), r.setAlpha(s.opacity * l.mix)) : r.setVisible(!1);
     }
-    for (const n of e) {
-      const i = this.partMixImages.get(n.partId), r = this.partImages.get(n.partId);
-      i != null && i.visible && this.bringToTop(i), r != null && r.visible && this.bringToTop(r);
+    for (const s of e) {
+      const i = this.partMixImages.get(s.partId), r = this.partImages.get(s.partId), a = this.partMeshes.get(s.partId);
+      a != null && a.visible && this.bringToTop(a), i != null && i.visible && this.bringToTop(i), r != null && r.visible && this.bringToTop(r);
     }
+  }
+  applyMesh(t, e, s, i) {
+    var h;
+    const r = this.meshVertexData.get(s.id);
+    if (!i || !r || !s.mesh)
+      return !1;
+    const a = A(this.splaKey, i);
+    if (!this.scene.textures.exists(a))
+      return !1;
+    ((h = t.texture) == null ? void 0 : h.key) !== a && t.setTexture(a), this.meshIndexOrder.get(s.id) !== e.triangleOrder && (t.indices = U(s.mesh, e.triangleOrder), this.meshIndexOrder.set(s.id, e.triangleOrder));
+    const o = C(
+      e.x,
+      e.y,
+      this.package.canvasWidth,
+      this.package.canvasHeight
+    );
+    ht(r, s, e, o.x, o.y), t.vertices = r, t.setVisible(!0), t.setAlpha(e.opacity);
+    const l = G(e, this.tint);
+    return l === 16777215 ? t.clearTint() : t.setTint(l), !0;
   }
   getInfo() {
     var t;
@@ -684,43 +788,46 @@ class at extends Y.Container {
     };
   }
 }
-function nt(s) {
-  return s.localeCompare("default", void 0, { sensitivity: "accent" }) === 0;
+function gt(n) {
+  return n.localeCompare("default", void 0, { sensitivity: "accent" }) === 0;
 }
-function S(s) {
-  return Math.max(0, Math.min(1, s));
+function w(n) {
+  return Math.max(0, Math.min(1, n));
 }
-class ct extends U.BasePlugin {
+class bt extends J.BasePlugin {
   constructor(t) {
-    super(t), t.registerFileType("spla", Z);
+    super(t), t.registerFileType("spla", ot);
   }
   boot() {
-    F(this.game);
+    V(this.game);
   }
 }
 export {
-  E as SPLA_EVENT,
-  rt as SplaEvents,
-  at as SplaObject,
-  et as SplaPlayer,
-  ct as SplaPlugin,
-  _ as canvasToLocal,
-  z as createSplaCacheKey,
-  ct as default,
-  V as enableSkew,
-  F as ensureSplaCache,
-  q as findAnimationIndex,
-  P as findFramePartForPart,
-  g as findPartIndex,
-  A as findSkinIndex,
-  ot as findStateIndex,
-  b as findVariantIndex,
-  D as getPartTransform,
-  K as isSkewEnabled,
-  J as parseSplaBytes,
-  J as parseSplaPackageBytes,
-  G as resolvePartFrameRender,
+  F as SPLA_EVENT,
+  yt as SplaEvents,
+  vt as SplaObject,
+  ft as SplaPlayer,
+  bt as SplaPlugin,
+  U as buildMeshIndices,
+  C as canvasToLocal,
+  lt as createMeshVertexArray,
+  A as createSplaCacheKey,
+  bt as default,
+  W as enableSkew,
+  V as ensureSplaCache,
+  Z as findAnimationIndex,
+  ut as findFramePartForPart,
+  y as findPartIndex,
+  Y as findSkinIndex,
+  It as findStateIndex,
+  T as findVariantIndex,
+  dt as getPartTransform,
+  at as isSkewEnabled,
+  it as parseSplaBytes,
+  it as parseSplaPackageBytes,
+  nt as resolvePartFrameRender,
   k as resolvePartImage,
-  N as resolveSkinPartOverride
+  st as resolveSkinPartOverride,
+  ht as writeMeshVertices
 };
 //# sourceMappingURL=spriteloop-phaser.js.map
